@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mozety</title>
+    
+    <style>
+        /* الخطوط */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=VT323&display=swap');
+        
+        :root {
+            --color-bg-deep: #000000; 
+            --color-terminal-green: #00ff41; 
+            --color-terminal-glow: rgba(0, 255, 65, 0.7);
+            --color-text-light: #f0f0f0; 
+        }
+
+        body {
+            background-color: var(--color-bg-deep);
+            font-family: 'VT323', monospace; 
+            color: var(--color-terminal-green);
+            direction: rtl;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        /* ------------------- الخلفية (Terminal Flicker) ------------------- */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0, 255, 65, 0.05) 1px, rgba(0, 255, 65, 0.05) 2px);
+            opacity: 0.5;
+            z-index: -1;
+            animation: terminal-flicker 0.1s infinite alternate;
+        }
+        @keyframes terminal-flicker {
+            from { opacity: 0.5; }
+            to { opacity: 0.55; }
+        }
+
+        /* ------------------- شاشة الدخول (Login Screen) ------------------- */
+        #login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        .login-container {
+            width: 90%;
+            max-width: 450px;
+            padding: 30px;
+            border: 2px solid var(--color-terminal-green);
+            box-shadow: 0 0 20px var(--color-terminal-glow);
+            background: rgba(0, 0, 0, 0.9);
+            animation: fadeIn 1s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .login-header {
+            font-size: 1.8em;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--color-text-light);
+            text-shadow: 0 0 8px var(--color-terminal-green);
+        }
+
+        .prompt-line {
+            font-size: 1.1em;
+            margin-bottom: 25px;
+            text-shadow: 0 0 3px var(--color-terminal-green);
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 0.15em solid var(--color-terminal-green); 
+            width: 0;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.2em;
+        }
+        
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px dashed var(--color-terminal-green);
+            color: var(--color-terminal-green);
+            font-family: 'VT323', monospace; 
+            font-size: 1.2em;
+            box-shadow: 0 0 5px var(--color-terminal-glow) inset;
+            text-align: right; 
+            transition: border-color 0.3s, box-shadow 0.3s;
+            box-sizing: border-box; 
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: var(--color-text-light);
+            box-shadow: 0 0 10px var(--color-terminal-green);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--color-terminal-green);
+            color: var(--color-bg-deep);
+            border: none;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+            font-size: 1.2em;
+            transition: background 0.3s, transform 0.1s, box-shadow 0.3s;
+        }
+        
+        button:hover {
+            background: var(--color-text-light);
+            box-shadow: 0 0 15px var(--color-terminal-green);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        #response-message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2em;
+            min-height: 1.5em;
+            text-shadow: 0 0 5px;
+        }
+        .success { color: var(--color-terminal-green); text-shadow: 0 0 8px var(--color-terminal-green); }
+        .error { color: #ff3333; text-shadow: 0 0 8px #ff3333; }
+        
+        /* ------------------- شاشة البطاقات (Gallery Screen) ------------------- */
+
+        /* العنوان والبرومبت */
+        .header-title, .header-subtitle {
+            font-family: 'VT323', monospace;
+            text-align: right;
+            padding-right: 10px;
+            text-shadow: 0 0 5px var(--color-terminal-green);
+            margin-bottom: 0;
+            text-align: center;
+        }
+        .header-title { padding-top: 50px; font-size: 2em; }
+        .header-subtitle { font-size: 1.2em; margin-bottom: 40px; }
+        
+        /* شبكة الكاليري */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px; 
+            padding: 10px 10px;
+            max-width: 1200px;
+            margin: 0 auto 60px;
+            justify-items: center;
+width: 100%;
+        }
+        @media (min-width: 768px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 30px; } }
+        @media (min-width: 1024px) { .gallery-grid { grid-template-columns: repeat(4, 1fr); gap: 35px; } }
+
+        /* بطاقة الأمر (Flip Card) */
+        .flip-card {
+            background-color: rgba(0, 0, 0, 0.8);
+            width: 100%;
+            height: 380px; 
+            perspective: 1000px; 
+            border-radius: 0; 
+            transition: box-shadow 0.3s, transform 0.3s;
+            border: 1px dashed var(--color-terminal-green);
+            position: relative;
+        }
+        .flip-card:hover {
+            box-shadow: 0 0 15px var(--color-terminal-green); 
+            transform: scale(1.03); 
+            z-index: 10;
+        }
+        .flip-card::after { /* Scanlines */
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.4) 1px, transparent 2px);
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        
+        /* الـ Flip */
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s ease-in-out; 
+            transform-style: preserve-3d;
+        }
+        .flip-card:hover .flip-card-inner, .flip-card.touch-active .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border: none;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        /* الوجه الأمامي */
+        .front-image-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 5px;
+            position: relative;
+        }
+        .front-filename {
+            color: var(--color-terminal-green);
+            font-size: 1.5em;
+            text-align: center;
+            text-shadow: 0 0 5px var(--color-terminal-green);
+            width: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 5px 0;
+            position: absolute;
+            top: 0;
+            border-bottom: 1px dashed var(--color-terminal-green);
+        }
+        .front-image { 
+            width: 90%; 
+            height: 80%; 
+            object-fit: contain; 
+            filter: brightness(1.2) contrast(1.5) drop-shadow(0 0 5px var(--color-terminal-green));
+            transition: filter 0.5s;
+        }
+
+        /* الوجه الخلفي (Log) */
+        .flip-card-back { 
+            transform: rotateY(180deg); 
+            padding: 20px; 
+            text-align: center; 
+        }
+        .back-content { max-width: 90%; margin: 0 auto; }
+        .log-line {
+            display: block;
+            margin-bottom: 15px;
+            color: var(--color-terminal-green);
+            text-shadow: 0 0 5px var(--color-terminal-green);
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 0.15em solid var(--color-terminal-green); 
+            width: 0;
+        }
+        .back-title { font-size: 1.5em; margin-bottom: 10px; color: var(--color-text-light); }
+        .back-text { font-size: 1.1em; line-height: 1.4; }
+
+        /* أنميشن الكتابة */
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--color-terminal-green); } }
+        .typing-animation {
+            animation: typing 2.5s steps(40, end) forwards, 
+                       blink-caret 0.75s step-end infinite 2.5s;
+        }
+        
+        /* أنميشن الظهور النظيف */
+        .hidden-item { opacity: 0; transform: translateY(30px); transition: opacity 1s ease-out, transform 1s ease-out; }
+        .visible-item { opacity: 1; transform: translateY(0); }
+        
+    </style>
+</head>
+<body>
+    
+    <div id="login-screen">
+        <div class="login-container">
+            
+            <h2 class="login-header">ACCESS CONSOLE: ROOT LOGIN</h2>
+            <p class="prompt-line">System Status: Awaiting Authentication Protocol...</p>
+
+            <form id="login-form"> 
+                <div class="input-group">
+                    <label for="username">USER ID / (مُزتي)</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="password">PASSWORD /(بحبك♥️) </label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <button type="submit">EXECUTE LOGIN COMMAND</button>
+            </form>
+            
+            <div id="response-message"></div>
+
+        </div>
+    </div>
+    
+    <div id="gallery-screen" style="display: none;">
+        <header>
+            <h1 class="header-title hidden-item" id="title-reveal">بسنت :: System_Access@BSNT</h1>
+            <p class="header-subtitle hidden-item" id="subtitle-reveal">root@localhost:~ $ ls /archive/basant/ | sort</p>
+        </header>
+
+        <main class="gallery-grid" id="card-grid">
+            
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_01_INIT.img</span>
+                            <img src="1.png" alt="صورة بسنت 1" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_01_INIT.img</span>
+                            <h3 class="back-title"> [LOG] INITIALIZED</h3>
+                            <p class="back-text">نظام الحياة تم تحميله بنجاح عند رؤيتكِ. أنتِ اللحظة صفر في جميع المعادلات.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_02_PURITY.img</span>
+                            <img src="2.png" alt="صورة بسنت 2" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_02_PURITY.img</span>
+                            <h3 class="back-title"> [LOG] CORE_CLEAN</h3>
+                            <p class="back-text">نقاء روحكِ اجتاز جميع اختبارات الفيروسات والخوارزميات. أنتِ أنقى كود.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_03_COMMIT.img</span>
+                            <img src="3.png" alt="صورة بسنت 3" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_03_COMMIT.img</span>
+                            <h3 class="back-title"> [LOG] COMMIT_SUCCESS</h3>
+                            <p class="back-text">تم تثبيت العهد بنجاح في سجلات الذاكرة. لا تراجع عن هذا الكود الأبدي.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_04_AURA.img</span>
+                            <img src="4.png" alt="صورة بسنت 4" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_04_AURA.img</span>
+                            <h3 class="back-title"> [LOG] AURA_STATUS</h3>
+                            <p class="back-text">حالة الهالة: متوهجة بالحب والهدوء المطلق. لا توجد أخطاء في النظام.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_05_LAUGH.img</span>
+                            <img src="5.png" alt="صورة بسنت 5" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_05_LAUGH.img</span>
+                            <h3 class="back-title"> [LOG] FUN_DECRYPTED</h3>
+                            <p class="back-text">الضحكة هي أسرع حزمة بيانات يمكنها اختراق جدار قلبي. تم استقبال الفرح بنجاح.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_06_MOMENT.img</span>
+                            <img src="6.png" alt="صورة بسنت 6" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_06_MOMENT.img</span>
+                            <h3 class="back-title"> [LOG] TIMESTAMP_LOCK</h3>
+                            <p class="back-text">تم تجميد هذا الزمن في سجلات الذاكرة الرئيسية (قلبي). لا يمكن نسيان هذه اللحظة.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_07_FACE.img</span>
+                            <img src="7.png" alt="صورة بسنت 7" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_07_FACE.img</span>
+                            <h3 class="back-title"> [LOG] VISUAL_PERFECT</h3>
+                            <p class="back-text">الواجهة الأمامية (قمر) مطابقة للمواصفات القياسية للجمال. تقييم 10/10.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_08_SOURCE.img</span>
+                            <img src="8.png" alt="صورة بسنت 8" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_08_SOURCE.img</span>
+                            <h3 class="back-title"> [LOG] SOURCE_CODE</h3>
+                            <p class="back-text">أنتِ الكود المصدري لكل شيء جيد. بدونكِ، البرنامج يتعطل. أنتِ الأمان.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_09_TRUST.img</span>
+                            <img src="9.png" alt="صورة بسنت 9" class="front-image">
+                        </div>
+                    </div>
+                    <div class="flip-card-back">
+                        <div class="back-content">
+                            <span class="log-line">root@localhost:~ $ cat FILE_09_TRUST.img</span>
+                            <h3 class="back-title"> [SECURITY] END_TO_END</h3>
+                            <p class="back-text">ثقتنا مشفرة بأقوى معيار أمان. علاقتنا عبارة عن بروتوكول مشدد لا يمكن كسره.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flip-card hidden-item">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-image-container">
+                            <span class="front-filename">FILE_10_HEART.img</span>
+                            <img src="10.png" alt="صورة بسنت 10" class="front-image">
+                        </div>
+                    </div>
+                <div class="flip-card-back">
+                    <div class="back-content">
+                        <span class="log-line">root@localhost:~ $ cat FILE_10_HEART.img</span>
+                        <h3 class="back-title"> [CPU] PRIMARY_PROCESSOR</h3>
+                        <p class="back-text">أنتِ وحدة المعالجة المركزية لقلبي. لا يوجد قرار يُتخذ، ولا نبض يحدث، إلا بأمر منكِ.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flip-card hidden-item">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <div class="front-image-container">
+                        <span class="front-filename">FILE_11_BALANCE.img</span>
+                        <img src="11.png" alt="صورة بسنت 11" class="front-image">
+                    </div>
+                </div>
+                <div class="flip-card-back">
+                    <div class="back-content">
+                        <span class="log-line">root@localhost:~ $ cat FILE_11_BALANCE.img</span>
+                        <h3 class="back-title"> [DEBUG] STABILITY_CHECK</h3>
+                        <p class="back-text">فحص الاستقرار: اكتمل بنجاح. أنتِ النقطة الوحيدة التي تمنع النظام من الانهيار التام.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flip-card hidden-item">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <div class="front-image-container">
+                        <span class="front-filename">FILE_12_FINAL.img</span>
+                        <img src="12.png" alt="صورة بسنت 12" class="front-image">
+                    </div>
+                </div>
+                <div class="flip-card-back">
+                    <div class="back-content">
+                        <span class="log-line">root@localhost:~ $ cat FILE_12_FINAL.img</span>
+                        <h3 class="back-title"> [MANIFEST] END_OF_FILE</h3>
+                        <p class="back-text">لقد تم فك تشفير هذا الأرشيف بالكامل. **أنتِ لستِ مجرد بيانات، أنتِ النظام الذي لا يمكن الاستغناء عنه أبداً.
+                        
+                        I LOVE YOU ♥️
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const itemsToReveal = document.querySelectorAll('.hidden-item');
+            const flipCards = document.querySelectorAll('.flip-card');
+            
+            // دالة لإظهار العناصر بتسلسل
+            function revealItemsSequentially() {
+                itemsToReveal.forEach((item, index) => {
+                    setTimeout(() => {
+                        item.classList.add('visible-item');
+                    }, index * 150); 
+                });
+            }
+
+            // دالة لتشغيل أنميشن الكتابة في الجزء الخلفي للبطاقة
+            const activateTyping = (card) => {
+                const logLine = card.querySelector('.log-line');
+                if (logLine) {
+                    logLine.classList.remove('typing-animation');
+                    void logLine.offsetWidth; // إعادة تشغيل الأنميشن
+                    logLine.classList.add('typing-animation');
+                }
+            };
+            
+            flipCards.forEach(card => {
+                // تفعيل القلب والكتابة عند اللمس (للموبايل)
+                card.addEventListener('click', () => {
+                    card.classList.toggle('touch-active');
+                    if (card.classList.contains('touch-active')) {
+                        activateTyping(card);
+                    }
+                });
+
+                // تفعيل الكتابة عند التحويم (للدسك توب)
+                card.addEventListener('mouseenter', () => {
+                    if (!card.classList.contains('touch-active')) {
+                       activateTyping(card);
+                    }
+                });
+            });
+
+            // بدء عملية إظهار العناصر بعد تحميل الصفحة
+            revealItemsSequentially();
+        });
+    </script>
+
+<script>
+document.getElementById("login-form").addEventListener("submit", function(event) {
+    event.preventDefault();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const msg = document.getElementById("response-message");
+    const correctUser = "مزتي";
+    const correctPass = "بحبك";
+    if (username === correctUser && password === correctPass) {
+        msg.textContent = "دخلتي قلبي بنجاح";
+        msg.className = "دخلتي قلبي بنجاح";
+        setTimeout(() => {
+            document.getElementById("login-screen").style.display = "none";
+            document.getElementById("gallery-screen").style.display = "block";
+        }, 800);
+    } else {
+        msg.textContent = "ACCESS DENIED — Incorrect Credentials";
+        msg.className = "error";
+    }
+});
+</script>
+
+</body>
+</html>
